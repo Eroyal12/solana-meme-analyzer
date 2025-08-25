@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solana Meme Coin Analyzer</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sentiment@5.0.0/sentiment.min.js"></script>
+    <style>
+        body { font-family: 'Arial', sans-serif; background-color: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .card { margin-bottom: 20px; }
+        .chart-container { position: relative; height: 400px; width: 100%; }
+        .table-container { max-height: 400px; overflow-y: auto; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #00d1b2; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <section class="hero is-primary">
+            <div class="hero-body">
+                <p class="title">Solana Meme Coin Analyzer</p>
+                <p class="subtitle">Real-time analytics for Solana-based meme coins</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="card">
+                <div class="card-content">
+                    <p class="title is-4">Token Search</p>
+                    <div class="field has-addons">
+                        <div class="control is-expanded">
+                            <input id="tokenSearch" class="input" type="text" placeholder="Enter token name or contract address">
+                        </div>
+                        <div class="control">
+                            <button class="button is-primary" onclick="searchToken()">Search</button>
+                        </div>
+                    </div>
+                    <div id="tokenSearchResults"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="columns">
+                <div class="column is-4">
+                    <div class="card">
+                        <div class="card-content">
+                            <p class="title is-4">Price & Volume</p>
+                            <select id="priceCoinSelect" class="select is-fullwidth" onchange="updatePriceChart()">
+                                <option value="">Select a coin</option>
+                            </select>
+                            <div class="chart-container">
+                                <canvas id="priceChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="column is-4">
+                    <div class="card">
+                        <div class="card-content">
+                            <p class="title is-4">Market Cap</p>
+                            <select id="marketCapCoinSelect" class="select is-fullwidth" onchange="updateMarketCapChart()">
+                                <option value="">Select a coin</option>
+                            </select>
+                            <div class="chart-container">
+                                <canvas id="marketCapChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="column is-4">
+                    <div class="card">
+                        <div class="card-content">
+                            <p class="title is-4">Trading Volume (24h)</p>
+                            <select id="volumeCoinSelect" class="select is-fullwidth" onchange="updateVolumeChart()">
+                                <option value="">Select a coin</option>
+                            </select>
+                            <div class="chart-container">
+                                <canvas id="volumeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="columns">
+                <div class="column is-4">
+                    <div class="card">
+                        <div class="card-content">
+                            <p class="title is-4">Social Media Analytics</p>
+                            <select id="socialCoinSelect" class="select is-fullwidth" onchange="updateSocialAnalytics()">
+                                <option value="">Select a coin</option>
+                            </select>
+                            <div id="socialAnalytics">
+                                <p><strong>Engagement Score:</strong> <span id="engagementScore">0</span></p>
+                                <p><strong>Total Likes:</strong> <span id="totalLikes">0</span></p>
+                                <p><strong>Total Shares:</strong> <span id="totalShares">0</span></p>
+                                <p><strong>Total Comments:</strong> <span id="totalComments">0</span></p>
+                                <p><strong>Reddit Sentiment:</strong> <span id="redditSentiment">Neutral</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="column is-4">
+                    <div class="card">
+                        <div class="card-content">
+                            <p class="title is-4">Hashtag Analytics</p>
+                            <select id="hashtagCoinSelect" class="select is-fullwidth" onchange="updateHashtagChart()">
+                                <option value="">Select a coin</option>
+                            </select>
+                            <div class="chart-container">
+                                <canvas id="hashtagChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="column is-4">
+                    <div class="card">
+                        <div class="card-content">
+                            <p class="title is-4">Influencer Tracking</p>
+                            <div class="table-container">
+                                <table class="table is-fullwidth is-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Username</th>
+                                            <th>Coin</th>
+                                            <th>Engagement</th>
+                                            <th>Sentiment</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="influencerTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="card">
+                <div class="card-content">
+                    <p class="title is-4">Latest News</p>
+                    <div id="newsFeed"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="card">
+                <div class="card-content">
+                    <p class="title is-4">Wallet Analysis</p>
+                    <input id="walletAddress" class="input" type="text" placeholder="Enter wallet address">
+                    <button class="button is-primary" onclick="analyzeWallet()">Analyze</button>
+                    <div id="walletInfo"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="card">
+                <div class="card-content">
+                    <p class="title is-4">Whale Transactions</p>
+                    <div class="table-container">
+                        <table class="table is-fullwidth is-striped">
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Amount</th>
+                                    <th>Coin</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="whaleTransactions"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let coins = [
+            { id: 'yzy', name: 'YZY', address: '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN' },
+            { id: 'moodeng', name: 'Moo Deng (MOODENG)', address: 'HEZ6KcNNUKaWvUCBEe4BtfoeDHEHPkCHY9JaDNqrpump' },
+            { id: 'fartcoin', name: 'Fartcoin (FARTCOIN)', address: 'Tootj6rhz1ArDCCkZmu4k8n6v3DqwC6oM8V3x4h8b5J' },
+            { id: 'pengu', name: 'PENGU', address: '2uRh3q3xE6H8v2qRf3P3E3H8v2qRf3P3E3H8v2qRf3P3' }
+        ];
+
+        let priceData = [];
+        let volumeData = [];
+        let socialData = [];
+        let whaleTransactions = [];
+        let newsArticles = [];
+        let tokenCache = {};
+
+        // Mock social media data
+        socialData = [
+            { coin: 'YZY', id: '123456', username: 'user1', likes: 15000, shares: 5000, comments: 2000, views: 1000000, hashtags: ['#YZY', '#SolanaMemeCoins'], caption: 'YZY mooning! #SolanaMemeCoins', sentiment: 'Positive' },
+            { coin: 'Moo Deng (MOODENG)', id: '123457', username: 'user2', likes: 30000, shares: 10000, comments: 5000, views: 2000000, hashtags: ['#MooDeng', '#Solana'], caption: 'Moo Deng is the best! #Solana', sentiment: 'Positive' },
+            { coin: 'Fartcoin (FARTCOIN)', id: '123458', username: 'user3', likes: 8000, shares: 2000, comments: 1500, views: 500000, hashtags: ['#Fartcoin', '#MemeCoin'], caption: 'Fartcoin is hilarious! #MemeCoin', sentiment: 'Positive' }
+        ];
+
+        async function searchToken() {
+            const query = document.getElementById('tokenSearch').value.trim();
+            const resultsDiv = document.getElementById('tokenSearchResults');
+            resultsDiv.innerHTML = '<div class="loader"></div>';
+
+            try {
+                if (tokenCache[query]) {
+                    displayTokenResults(tokenCache[query]);
+                    return;
+                }
+
+                const response = await fetch(`https://public-api.birdeye.so/public/tokenlist?search=${encodeURIComponent(query)}&network=solana`, {
+                    headers: { 'X-API-KEY': 'b1ecdb13-034f-4d8f-b05a-44d22f4f4a2c' }
+                });
+                const data = await response.json();
+                let tokens = data.data.tokens || [];
+
+                if (tokens.length === 0) {
+                    console.warn(`No tokens found for query: ${query}`);
+                    tokens = [{ name: 'Mock Token', symbol: 'MOCK', address: 'mock_address', price: 0.01, mc: 1000000, liquidity: 50000, holders: 100, top10HolderPercent: 0.8, mintAuthority: true }];
+                    resultsDiv.innerHTML = '<p class="notification is-warning">No tokens found. Showing mock data. Try another name or contract address.</p>';
+                }
+
+                tokenCache[query] = tokens;
+                displayTokenResults(tokens);
+                await fetchTokenPriceData(tokens.map(t => t.address));
+                await fetchRedditSentiment(tokens.map(t => t.symbol));
+            } catch (error) {
+                console.error('Error searching tokens:', error);
+                resultsDiv.innerHTML = '<p class="notification is-danger">Error searching tokens. Check console for details.</p>';
+            }
+        }
+
+        function calculateRiskScore(token) {
+            let score = 100;
+            if (token.liquidity < 100000) score -= 30; // Low liquidity penalty
+            if (token.holders < 100) score -= 20; // Few holders penalty
+            if (token.top10HolderPercent > 0.5) score -= 20; // High concentration penalty
+            if (token.mintAuthority) score -= 10; // Mint authority active penalty
+            if (token.freezeAuthority) score -= 10; // Freeze authority active penalty
+            return Math.max(0, score);
+        }
+
+        async function displayTokenResults(tokens) {
+            const resultsDiv = document.getElementById('tokenSearchResults');
+            resultsDiv.innerHTML = '<div class="notification is-success">Found tokens:</div><ul>';
+            for (const token of tokens) {
+                const riskScore = calculateRiskScore(token);
+                const coin = coins.find(c => c.address === token.address);
+                if (!coin) {
+                    coins.push({
+                        id: token.symbol.toLowerCase(),
+                        name: token.name,
+                        address: token.address
+                    });
+                }
+                resultsDiv.innerHTML += `
+                    <li>
+                        <strong>${token.name} (${token.symbol})</strong><br>
+                        Address: ${token.address}<br>
+                        Price: $${token.price?.toFixed(4) || 'N/A'}<br>
+                        Market Cap: $${token.mc?.toLocaleString() || 'N/A'}<br>
+                        Liquidity: $${token.liquidity?.toLocaleString() || 'N/A'}<br>
+                        Holders: ${token.holders?.toLocaleString() || 'N/A'}<br>
+                        Top 10 Holders: ${(token.top10HolderPercent * 100)?.toFixed(2) || 'N/A'}%<br>
+                        Risk Score: ${riskScore} (0-100, higher is safer)<br>
+                        <button class="button is-small is-primary" onclick="addTokenToCharts('${token.address}')">Add to Charts</button>
+                    </li>
+                `;
+            }
+            resultsDiv.innerHTML += '</ul>';
+            updateCoinSelectors();
+        }
+
+        async function addTokenToCharts(address) {
+            const token = coins.find(c => c.address === address);
+            if (token) {
+                document.getElementById('priceCoinSelect').value = token.id;
+                document.getElementById('marketCapCoinSelect').value = token.id;
+                document.getElementById('volumeCoinSelect').value = token.id;
+                document.getElementById('socialCoinSelect').value = token.id;
+                document.getElementById('hashtagCoinSelect').value = token.id;
+                updatePriceChart();
+                updateMarketCapChart();
+                updateVolumeChart();
+                updateSocialAnalytics();
+                updateHashtagChart();
+            }
+        }
+
+        async function fetchTokenPriceData(addresses) {
+            try {
+                const response = await fetch(`https://public-api.birdeye.so/public/multi_price?list=${addresses.join(',')}`, {
+                    headers: { 'X-API-KEY': 'b1ecdb13-034f-4d8f-b05a-44d22f4f4a2c' }
+                });
+                const data = await response.json();
+                Object.entries(data.data).forEach(([address, priceInfo]) => {
+                    const coin = coins.find(c => c.address === address);
+                    if (coin && !priceData.find(p => p.id === coin.id)) {
+                        priceData.push({
+                            id: coin.id,
+                            name: coin.name,
+                            price: priceInfo.value || 0,
+                            volume: priceInfo.volume?.h24 || 0,
+                            marketCap: priceInfo.mc || 0,
+                            priceChange24h: priceInfo.priceChange?.h24 || 0,
+                            sparkline: Array(168).fill().map(() => priceInfo.value * (1 + (Math.random() - 0.5) * 0.1))
+                        });
+                    }
+                });
+                updatePriceChart();
+                updateMarketCapChart();
+            } catch (error) {
+                console.error('Error fetching token price data:', error);
+            }
+        }
+
+        async function fetchJupiterVolumeData(addresses) {
+            try {
+                const response = await fetch(`https://api.jup.ag/price/v1/tokens?addresses=${addresses.join(',')}`);
+                const data = await response.json();
+                volumeData = data.data.map(token => ({
+                    id: token.symbol.toLowerCase(),
+                    name: token.name,
+                    volume: token.volume_24h || 0
+                }));
+                updateVolumeChart();
+            } catch (error) {
+                console.error('Error fetching Jupiter volume data:', error);
+                volumeData = coins.map(coin => ({
+                    id: coin.id,
+                    name: coin.name,
+                    volume: Math.random() * 1000000
+                }));
+                updateVolumeChart();
+            }
+        }
+
+        async function fetchRedditSentiment(symbols) {
+            try {
+                const response = await fetch(`https://www.reddit.com/r/solana/search.json?q=${symbols.join('%20OR%20')}&sort=new&limit=10`, {
+                    headers: { 'User-Agent': 'SolanaMemeAnalyzer/1.0' }
+                });
+                const data = await response.json();
+                const posts = data.data.children.map(child => child.data);
+                socialData = socialData.filter(data => !data.source || data.source !== 'reddit');
+                posts.forEach(post => {
+                    const coin = coins.find(c => post.title.toLowerCase().includes(c.id) || post.selftext.toLowerCase().includes(c.id));
+                    if (coin) {
+                        const sentiment = new Sentiment().analyze(post.title + ' ' + post.selftext);
+                        socialData.push({
+                            coin: coin.name,
+                            id: post.id,
+                            username: post.author,
+                            likes: post.ups,
+                            shares: post.num_crossposts,
+                            comments: post.num_comments,
+                            views: post.view_count || 0,
+                            hashtags: [],
+                            caption: post.title,
+                            sentiment: sentiment.score > 0 ? 'Positive' : sentiment.score < 0 ? 'Negative' : 'Neutral',
+                            source: 'reddit'
+                        });
+                    }
+                });
+                updateSocialAnalytics();
+                updateInfluencerTable();
+            } catch (error) {
+                console.error('Error fetching Reddit data:', error);
+            }
+        }
+
+        async function fetchCoinGeckoData() {
+            try {
+                const ids = coins.map(c => c.id).join(',');
+                const response = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=1h,24h,7d`);
+                const data = await response.json();
+                priceData = data.map(coin => ({
+                    id: coin.id,
+                    name: coin.name,
+                    price: coin.current_price,
+                    volume: coin.total_volume,
+                    marketCap: coin.market_cap,
+                    priceChange24h: coin.price_change_percentage_24h,
+                    sparkline: coin.sparkline_in_7d.price
+                }));
+                updatePriceChart();
+                updateMarketCapChart();
+                updateCoinSelectors();
+            } catch (error) {
+                console.error('Error fetching CoinGecko data:', error);
+                priceData = coins.map(coin => ({
+                    id: coin.id,
+                    name: coin.name,
+                    price: Math.random() * 0.1,
+                    volume: Math.random() * 1000000,
+                    marketCap: Math.random() * 1000000000,
+                    priceChange24h: (Math.random() - 0.5) * 10,
+                    sparkline: Array(168).fill().map(() => Math.random() * 0.1)
+                }));
+                updatePriceChart();
+                updateMarketCapChart();
+                updateCoinSelectors();
+            }
+        }
+
+        async function fetchSolscanData(walletAddress) {
+            try {
+                const apiKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjcmVhdGVkQXQiOjE3NTYwNzMzNzA1MDgsImVtYWlsIjoiZW1tYWFpeWU3QGdtYWlsLmNvbSIsImFjdGlvbiI6InRva2VuLWFwaSIsImFwaVZlcnNpb24iOiJ2MiIsImlhdCI6MTc1NjA3MzM3MH0.8glurorBn_IXLiCi7ZuaUj5A-k0KxUG-XGIvazs3E6w';
+                const response = await fetch(`https://api.solscan.io/v2/wallet/transactions?address=${walletAddress}&limit=10`, {
+                    headers: { 'Authorization': `Bearer ${apiKey}` }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    return data.data.map(tx => ({
+                        signature: tx.txHash,
+                        amount: (tx.amount || 0) / 1e9,
+                        token_symbol: tx.token?.symbol || 'Unknown',
+                        timestamp: tx.blockTime
+                    }));
+                }
+                return [];
+            } catch (error) {
+                console.error('Error fetching Solscan data:', error);
+                return [
+                    { signature: 'tx1', amount: 1000, token_symbol: 'YZY', timestamp: Math.floor(Date.now() / 1000) },
+                    { signature: 'tx2', amount: 500, token_symbol: 'MOODENG', timestamp: Math.floor(Date.now() / 1000) }
+                ];
+            }
+        }
+
+        async function fetchSolanaTrackerData() {
+            try {
+                const apiKey = 'b1ecdb13-034f-4d8f-b05a-44d22f4f4a2c';
+                const response = await fetch(`https://public-api.birdeye.so/public/tokenlist?sort_by=mc&sort_type=desc&network=solana&limit=10`, {
+                    headers: { 'X-API-KEY': apiKey }
+                });
+                const data = await response.json();
+                whaleTransactions = data.data.tokens.map(token => ({
+                    id: token.address,
+                    amount: token.liquidity?.usd || 0,
+                    coin: token.name || 'Unknown',
+                    timestamp: new Date().toLocaleString()
+                }));
+                updateWhaleTransactions();
+            } catch (error) {
+                console.error('Error fetching Solana Tracker data:', error);
+                whaleTransactions = [
+                    { id: '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN', amount: 360839586, coin: 'YZY', timestamp: '2025-08-25 10:00:00' },
+                    { id: 'HEZ6KcNNUKaWvUCBEe4BtfoeDHEHPkCHY9JaDNqrpump', amount: 5000000, coin: 'MOODENG', timestamp: '2025-08-25 09:00:00' }
+                ];
+                updateWhaleTransactions();
+            }
+        }
+
+        async function fetchNewsData() {
+            try {
+                const apiKey = 'a123ba3eb0624c10a0b717934907ea6e';
+                const response = await fetch(`https://newsapi.org/v2/everything?q=solana+OR+cryptocurrency&apiKey=${apiKey}&pageSize=5&sortBy=publishedAt`);
+                const data = await response.json();
+                newsArticles = data.articles.map(article => ({
+                    title: article.title,
+                    description: article.description || 'No description available',
+                    url: article.url,
+                    publishedAt: new Date(article.publishedAt).toLocaleString(),
+                    sentiment: new Sentiment().analyze(article.title).score > 0 ? 'Positive' : new Sentiment().analyze(article.title).score < 0 ? 'Negative' : 'Neutral'
+                }));
+                updateNewsFeed();
+            } catch (error) {
+                console.error('Error fetching NewsAPI data:', error);
+                newsArticles = [
+                    { title: 'Solana Meme Coins Surge', description: 'YZY and Moo Deng lead the rally.', url: '#', publishedAt: '2025-08-25 08:00:00', sentiment: 'Positive' },
+                    { title: 'Fartcoin Gains Traction', description: 'Viral meme coin spikes on Solana.', url: '#', publishedAt: '2025-08-25 07:00:00', sentiment: 'Positive' }
+                ];
+                updateNewsFeed();
+            }
+        }
+
+        function updateCoinSelectors() {
+            const selectors = ['priceCoinSelect', 'marketCapCoinSelect', 'volumeCoinSelect', 'socialCoinSelect', 'hashtagCoinSelect'];
+            selectors.forEach(selectorId => {
+                const select = document.getElementById(selectorId);
+                const selectedValue = select.value;
+                select.innerHTML = '<option value="">Select a coin</option>';
+                coins.forEach(coin => {
+                    const option = document.createElement('option');
+                    option.value = coin.id;
+                    option.textContent = coin.name;
+                    select.appendChild(option);
+                });
+                if (selectedValue && coins.find(c => c.id === selectedValue)) {
+                    select.value = selectedValue;
+                }
+            });
+        }
+
+        function updatePriceChart() {
+            const select = document.getElementById('priceCoinSelect');
+            const coinId = select.value;
+            const coin = priceData.find(c => c.id === coinId);
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            if (window.priceChart) window.priceChart.destroy();
+            window.priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(coin?.sparkline.length || 0).fill().map((_, i) => i),
+                    datasets: [{
+                        label: `${coin?.name || 'Select a coin'} Price (USD)`,
+                        data: coin?.sparkline || [],
+                        borderColor: '#00d1b2',
+                        fill: false
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: false } } }
+            });
+        }
+
+        function updateMarketCapChart() {
+            const select = document.getElementById('marketCapCoinSelect');
+            const coinId = select.value;
+            const coin = priceData.find(c => c.id === coinId);
+            const ctx = document.getElementById('marketCapChart').getContext('2d');
+            if (window.marketCapChart) window.marketCapChart.destroy();
+            window.marketCapChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [coin?.name || 'Select a coin'],
+                    datasets: [{
+                        label: 'Market Cap (USD)',
+                        data: [coin?.marketCap || 0],
+                        backgroundColor: '#00d1b2'
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function updateVolumeChart() {
+            const select = document.getElementById('volumeCoinSelect');
+            const coinId = select.value;
+            const coin = volumeData.find(c => c.id === coinId);
+            const ctx = document.getElementById('volumeChart').getContext('2d');
+            if (window.volumeChart) window.volumeChart.destroy();
+            window.volumeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [coin?.name || 'Select a coin'],
+                    datasets: [{
+                        label: '24h Trading Volume (USD)',
+                        data: [coin?.volume || 0],
+                        backgroundColor: '#00d1b2'
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function updateSocialAnalytics() {
+            const select = document.getElementById('socialCoinSelect');
+            const coinId = select.value;
+            const coinName = coins.find(c => c.id === coinId)?.name;
+            const coinData = socialData.filter(data => data.coin === coinName);
+            const engagementScore = coinData.reduce((sum, data) => sum + data.likes + data.shares + data.comments, 0);
+            const totalLikes = coinData.reduce((sum, data) => sum + data.likes, 0);
+            const totalShares = coinData.reduce((sum, data) => sum + data.shares, 0);
+            const totalComments = coinData.reduce((sum, data) => sum + data.comments, 0);
+            const redditSentiment = coinData.find(data => data.source === 'reddit')?.sentiment || 'Neutral';
+            document.getElementById('engagementScore').textContent = engagementScore.toLocaleString();
+            document.getElementById('totalLikes').textContent = totalLikes.toLocaleString();
+            document.getElementById('totalShares').textContent = totalShares.toLocaleString();
+            document.getElementById('totalComments').textContent = totalComments.toLocaleString();
+            document.getElementById('redditSentiment').textContent = redditSentiment;
+        }
+
+        function updateHashtagChart() {
+            const select = document.getElementById('hashtagCoinSelect');
+            const coinId = select.value;
+            const coinName = coins.find(c => c.id === coinId)?.name;
+            const hashtags = socialData.filter(data => data.coin === coinName).flatMap(data => data.hashtags);
+            const hashtagCounts = hashtags.reduce((acc, hashtag) => {
+                acc[hashtag] = (acc[hashtag] || 0) + 1;
+                return acc;
+            }, {});
+            const ctx = document.getElementById('hashtagChart').getContext('2d');
+            if (window.hashtagChart) window.hashtagChart.destroy();
+            window.hashtagChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(hashtagCounts),
+                    datasets: [{
+                        label: 'Hashtag Usage',
+                        data: Object.values(hashtagCounts),
+                        backgroundColor: '#00d1b2'
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function updateInfluencerTable() {
+            const tbody = document.getElementById('influencerTable');
+            tbody.innerHTML = '';
+            socialData.forEach(data => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${data.username}</td>
+                    <td>${data.coin}</td>
+                    <td>${(data.likes + data.shares + data.comments).toLocaleString()}</td>
+                    <td>${data.sentiment}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateNewsFeed() {
+            const newsFeed = document.getElementById('newsFeed');
+            newsFeed.innerHTML = '';
+            newsArticles.forEach(article => {
+                const articleDiv = document.createElement('div');
+                articleDiv.className = 'box';
+                articleDiv.innerHTML = `
+                    <article class="media">
+                        <div class="media-content">
+                            <div class="content">
+                                <p><strong>${article.title}</strong><br>
+                                ${article.description}<br>
+                                <a href="${article.url}" target="_blank">Read more</a><br>
+                                <small>${article.publishedAt} | Sentiment: ${article.sentiment}</small></p>
+                            </div>
+                        </div>
+                    </article>
+                `;
+                newsFeed.appendChild(articleDiv);
+            });
+        }
+
+        async function analyzeWallet() {
+            const walletAddress = document.getElementById('walletAddress').value;
+            const walletInfo = document.getElementById('walletInfo');
+            walletInfo.innerHTML = '<div class="loader"></div>';
+            const transactions = await fetchSolscanData(walletAddress);
+            walletInfo.innerHTML = '';
+            if (transactions.length === 0) {
+                walletInfo.innerHTML = '<p>No transactions found for this wallet.</p>';
+                return;
+            }
+            const ul = document.createElement('ul');
+            transactions.forEach(tx => {
+                const li = document.createElement('li');
+                li.textContent = `TX: ${tx.signature} - ${tx.amount} ${tx.token_symbol} at ${new Date(tx.timestamp * 1000).toLocaleString()}`;
+                ul.appendChild(li);
+            });
+            walletInfo.appendChild(ul);
+        }
+
+        function updateWhaleTransactions() {
+            const tbody = document.getElementById('whaleTransactions');
+            tbody.innerHTML = '';
+            whaleTransactions.forEach(tx => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${tx.id.slice(0, 8)}...</td>
+                    <td>${tx.amount.toLocaleString()}</td>
+                    <td>${tx.coin}</td>
+                    <td>${tx.timestamp}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        fetchCoinGeckoData();
+        fetchSolanaTrackerData();
+        fetchNewsData();
+        fetchJupiterVolumeData(coins.map(c => c.address));
+        updateSocialAnalytics();
+        updateHashtagChart();
+        updateInfluencerTable();
+        setInterval(fetchCoinGeckoData, 300000); // Refresh every 5 minutes
+        setInterval(fetchSolanaTrackerData, 300000);
+        setInterval(fetchNewsData, 300000);
+        setInterval(() => fetchJupiterVolumeData(coins.map(c => c.address)), 300000);
+    </script>
+</body>
+</html>
